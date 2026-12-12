@@ -88,7 +88,7 @@ create table public.inventory (
 );
 
 /* Indexes */
-create index idx_orders_payment_status on public.orders(status);
+create index idx_orders_status on public.orders(status);
 create index idx_orders_created_by on public.orders(created_by);
 create index idx_orders_created_at on public.orders(created_at);
 
@@ -112,7 +112,7 @@ create unique index idx_inventory_name on public.inventory(lower(trim(name)));
 alter table public.orders 
     add constraint chk_orders_payment_status_consistency check (
         (
-            status in ('open','cancelled')
+            status = 'open'
             and payment_method is null
             and paid_at is null
         )
@@ -121,7 +121,17 @@ alter table public.orders
             status = 'paid'
             and payment_method is not null
             and paid_at is not null
-        ) 
+        )
+        or
+        (
+            -- When an order is cancelled after either it was open or paid 
+            status = 'cancelled'
+            and (
+                (payment_method is null and paid_at is null)
+                or 
+                (payment_method is not null and paid_at is not null)
+            )
+        )
     );
 
 alter table public.combo_slots 
